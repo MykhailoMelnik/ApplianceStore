@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<body>
+    <div layout:fragment="content">
+        <h2 th:text="#{orders.create}">Create Order</h2>
+        <form th:action="@{/orders}" th:object="${orderDTO}" method="post" id="orderForm">
+            <div th:if="${#fields.hasErrors('*')}" class="alert alert-danger">
+                <ul>
+                    <li th:each="err : ${#fields.errors('*')}" th:text="${err}"></li>
+                </ul>
+            </div>
+            
+            <div id="orderItems">
+                <div class="order-item mb-3 p-3 border" th:each="item, iterStat : ${orderDTO.orderItems}">
+                    <div class="row">
+                        <div class="col-md-5">
+                            <label class="form-label">Appliance</label>
+                            <select class="form-control appliance-select" th:field="*{orderItems[__${iterStat.index}__].applianceId}"
+                                    th:onchange="'updatePrice(' + ${iterStat.index} + ')'">
+                                <option value="">Select Appliance</option>
+                                <option th:each="appliance : ${appliances}" 
+                                        th:value="${appliance.id}" 
+                                        th:text="${appliance.name + ' - ' + #numbers.formatDecimal(appliance.price, 0, 2) + ' UAH'}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Quantity</label>
+                            <input type="number" min="1" class="form-control quantity-input" 
+                                   th:field="*{orderItems[__${iterStat.index}__].quantity}"
+                                   th:onchange="'updateSubtotal(' + ${iterStat.index} + ')'">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Price</label>
+                            <input type="text" class="form-control price-display" readonly>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Subtotal</label>
+                            <input type="text" class="form-control subtotal-display" readonly>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button type="button" class="btn btn-secondary mb-3" onclick="addOrderItem()">Add Item</button>
+            
+            <div class="mb-3">
+                <h4>Total: <span id="totalAmount">0.00</span> UAH</h4>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" th:text="#{common.save}">Save</button>
+            <a th:href="@{/orders}" class="btn btn-secondary" th:text="#{common.cancel}">Cancel</a>
+        </form>
+    </div>
+    
+    <script>
+        const appliances = /*[[${appliances}]]*/ [];
+        
+        function addOrderItem() {
+            const container = document.getElementById('orderItems');
+            const newItem = document.createElement('div');
+            newItem.className = 'order-item mb-3 p-3 border';
+            newItem.innerHTML = `
+                <div class="row">
+                    <div class="col-md-5">
+                        <label class="form-label">Appliance</label>
+                        <select class="form-control appliance-select" name="orderItems[].applianceId">
+                            <option value="">Select Appliance</option>
+                            ${appliances.map(a => `<option value="${a.id}" data-price="${a.price}">${a.name} - ${a.price} UAH</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Quantity</label>
+                        <input type="number" min="1" class="form-control quantity-input" name="orderItems[].quantity" value="1">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Price</label>
+                        <input type="text" class="form-control price-display" readonly>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Subtotal</label>
+                        <input type="text" class="form-control subtotal-display" readonly>
+                    </div>
+                </div>
+            `;
+            container.appendChild(newItem);
+            attachEventListeners(newItem);
+        }
+        
+        function attachEventListeners(item) {
+            const select = item.querySelector('.appliance-select');
+            const quantityInput = item.querySelector('.quantity-input');
+            const priceDisplay = item.querySelector('.price-display');
+            const subtotalDisplay = item.querySelector('.subtotal-display');
+            
+            select.addEventListener('change', function() {
+                const price = this.options[this.selectedIndex].dataset.price || 0;
+                priceDisplay.value = parseFloat(price).toFixed(2);
+                updateSubtotalForItem(item);
+            });
+            
+            quantityInput.addEventListener('change', function() {
+                updateSubtotalForItem(item);
+            });
+        }
+        
+        function updateSubtotalForItem(item) {
+            const price = parseFloat(item.querySelector('.price-display').value) || 0;
+            const quantity = parseInt(item.querySelector('.quantity-input').value) || 0;
+            const subtotal = price * quantity;
+            item.querySelector('.subtotal-display').value = subtotal.toFixed(2);
+            updateTotal();
+        }
+        
+        function updateTotal() {
+            const subtotals = Array.from(document.querySelectorAll('.subtotal-display'))
+                .map(el => parseFloat(el.value) || 0);
+            const total = subtotals.reduce((sum, val) => sum + val, 0);
+            document.getElementById('totalAmount').textContent = total.toFixed(2);
+        }
+        
+        document.querySelectorAll('.order-item').forEach(item => attachEventListeners(item));
+    </script>
+</body>
+</html>
+
+

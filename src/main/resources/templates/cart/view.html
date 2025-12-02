@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout}">
+<body>
+    <div layout:fragment="content">
+        <h2 class="mb-4">Shopping Cart</h2>
+        
+        <div th:if="${cartItems == null or cartItems.isEmpty()}" class="alert alert-info">
+            <p>Your cart is empty. <a th:href="@{/appliances}">Continue shopping</a></p>
+        </div>
+        
+        <div th:if="${cartItems != null and !cartItems.isEmpty()}">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Price</th>
+                        <th>Quantity</th>
+                        <th>Subtotal</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="item : ${cartItems}">
+                        <td th:text="${item.applianceName}">Product Name</td>
+                        <td th:text="${#numbers.formatDecimal(item.price, 0, 2)}">0.00</td>
+                        <td>
+                            <form th:action="@{/cart/update}" method="post" class="d-inline">
+                                <input type="hidden" name="applianceId" th:value="${item.applianceId}">
+                                <input type="number" name="quantity" th:value="${item.quantity}" min="1" class="form-control form-control-sm d-inline" style="width: 80px;">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                            </form>
+                        </td>
+                        <td th:text="${#numbers.formatDecimal(item.subtotal, 0, 2)}">0.00</td>
+                        <td>
+                            <form th:action="@{/cart/remove}" method="post" class="d-inline">
+                                <input type="hidden" name="applianceId" th:value="${item.applianceId}">
+                                <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                        <td><strong th:text="${#numbers.formatDecimal(total, 0, 2)}">0.00</strong> UAH</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+            
+            <div class="d-flex justify-content-between mt-4">
+                <a th:href="@{/appliances}" class="btn btn-secondary">Continue Shopping</a>
+                <form th:action="@{/cart/checkout}" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-primary btn-lg">Checkout</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

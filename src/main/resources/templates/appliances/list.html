@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout}">
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 th:text="#{appliances.title}">Appliances</h2>
+            <a sec:authorize="hasAnyRole('ADMIN', 'EMPLOYEE')" 
+               th:href="@{/appliances/new}" 
+               class="btn btn-primary" 
+               th:text="#{appliances.add}">Add Appliance</a>
+        </div>
+        
+        <!-- Sorting and Page Size Controls -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label for="sortBy" class="form-label">Sort by:</label>
+                <select id="sortBy" class="form-select form-select-sm d-inline-block" style="width: auto;" onchange="updateSort()">
+                    <option value="name-asc" th:selected="${currentSortBy == 'name' and currentSortDir == 'ASC'}">Name (A-Z)</option>
+                    <option value="name-desc" th:selected="${currentSortBy == 'name' and currentSortDir == 'DESC'}">Name (Z-A)</option>
+                    <option value="price-asc" th:selected="${currentSortBy == 'price' and currentSortDir == 'ASC'}">Price (Low to High)</option>
+                    <option value="price-desc" th:selected="${currentSortBy == 'price' and currentSortDir == 'DESC'}">Price (High to Low)</option>
+                </select>
+            </div>
+            <div class="col-md-6 text-end">
+                <label for="pageSize" class="form-label">Items per page:</label>
+                <select id="pageSize" class="form-select form-select-sm d-inline-block" style="width: auto;" onchange="updatePageSize()">
+                    <option value="5" th:selected="${currentSize == 5}">5</option>
+                    <option value="10" th:selected="${currentSize == 10}">10</option>
+                    <option value="20" th:selected="${currentSize == 20}">20</option>
+                    <option value="50" th:selected="${currentSize == 50}">50</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div th:each="appliance : ${appliances.content}" class="col-md-4 mb-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title" th:text="${appliance.name}">Appliance Name</h5>
+                        <p class="card-text" th:text="${appliance.description}">Description</p>
+                        <p class="card-text">
+                            <strong th:text="#{appliances.price}">Price:</strong>
+                            <span th:text="${#numbers.formatDecimal(appliance.price, 0, 2)}">0.00</span> UAH
+                        </p>
+                        <p class="card-text">
+                            <strong th:text="#{appliances.stock}">Stock:</strong>
+                            <span th:text="${appliance.stockQuantity}">0</span>
+                        </p>
+                        <div class="d-flex gap-2">
+                            <a th:href="@{/appliances/{id}(id=${appliance.id})}" 
+                               class="btn btn-sm btn-outline-primary" 
+                               th:text="#{appliances.details}">Details</a>
+                            <a sec:authorize="hasAnyRole('ADMIN', 'EMPLOYEE')"
+                               th:href="@{/appliances/{id}/edit(id=${appliance.id})}" 
+                               class="btn btn-sm btn-outline-secondary" 
+                               th:text="#{common.edit}">Edit</a>
+                            <form sec:authorize="hasRole('CUSTOMER')" 
+                                  th:action="@{/cart/add}" 
+                                  method="post" 
+                                  class="d-inline">
+                                <input type="hidden" name="applianceId" th:value="${appliance.id}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-sm btn-success">Add to Cart</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <nav th:if="${appliances.totalPages > 1}">
+            <ul class="pagination">
+                <li class="page-item" th:classappend="${appliances.first} ? 'disabled'">
+                    <a class="page-link" 
+                       th:href="@{/appliances(page=${appliances.number - 1}, size=${currentSize}, sortBy=${currentSortBy}, sortDir=${currentSortDir})}">Previous</a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, appliances.totalPages - 1)}"
+                    th:classappend="${i == appliances.number} ? 'active'">
+                    <a class="page-link" 
+                       th:href="@{/appliances(page=${i}, size=${currentSize}, sortBy=${currentSortBy}, sortDir=${currentSortDir})}" 
+                       th:text="${i + 1}">1</a>
+                </li>
+                <li class="page-item" th:classappend="${appliances.last} ? 'disabled'">
+                    <a class="page-link" 
+                       th:href="@{/appliances(page=${appliances.number + 1}, size=${currentSize}, sortBy=${currentSortBy}, sortDir=${currentSortDir})}">Next</a>
+                </li>
+            </ul>
+        </nav>
+        
+        <script th:inline="javascript">
+            /*<![CDATA[*/
+            function updateSort() {
+                const select = document.getElementById('sortBy');
+                const value = select.value;
+                const currentSize = /*[[${currentSize}]]*/ 10;
+                
+                let sortBy, sortDir;
+                if (value === 'name-asc') {
+                    sortBy = 'name';
+                    sortDir = 'ASC';
+                } else if (value === 'name-desc') {
+                    sortBy = 'name';
+                    sortDir = 'DESC';
+                } else if (value === 'price-asc') {
+                    sortBy = 'price';
+                    sortDir = 'ASC';
+                } else if (value === 'price-desc') {
+                    sortBy = 'price';
+                    sortDir = 'DESC';
+                }
+                
+                window.location.href = '/appliances?page=0&size=' + currentSize + '&sortBy=' + sortBy + '&sortDir=' + sortDir;
+            }
+            
+            function updatePageSize() {
+                const select = document.getElementById('pageSize');
+                const size = select.value;
+                const currentSortBy = /*[[${currentSortBy}]]*/ 'name';
+                const currentSortDir = /*[[${currentSortDir}]]*/ 'ASC';
+                
+                window.location.href = '/appliances?page=0&size=' + size + '&sortBy=' + currentSortBy + '&sortDir=' + currentSortDir;
+            }
+            /*]]>*/
+        </script>
+    </div>
+</body>
+</html>
+
+
